@@ -1,0 +1,34 @@
+# Apply with:  kubectl apply -k terraform/examples
+# Remove with: kubectl delete -k terraform/examples
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: opsfleet-demo
+
+resources:
+  - namespace.yaml
+  - deployment-amd64.yaml
+  - deployment-arm64.yaml
+  - services.yaml
+
+# Static site and nginx config are shipped as ConfigMaps built from the files
+# in app/ and nginx/ (no custom image, no registry). The generated names carry a
+# content hash, so editing a file rolls the Deployments automatically.
+configMapGenerator:
+  - name: opsfleet-demo-nginx
+    files:
+      - nginx.conf=nginx/nginx.conf
+  - name: opsfleet-demo-site-amd64
+    files:
+      - index.html=app/amd64/index.html
+      - style.css=app/style.css
+      - runtime.js=app/runtime.js
+  - name: opsfleet-demo-site-arm64
+    files:
+      - index.html=app/arm64/index.html
+      - style.css=app/style.css
+      - runtime.js=app/runtime.js
+
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: opsfleet-karpenter-demo

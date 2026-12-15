@@ -1,0 +1,39 @@
+{{- $clusterName := required "clusterName is required" .Values.clusterName -}}
+# One EC2NodeClass shared by both NodePools: the AWS settings (AMI family,
+# subnets, security group, IAM role, disks) are identical; the CPU architecture
+# is selected by each NodePool and Karpenter resolves the matching AL2023 AMI.
+apiVersion: karpenter.k8s.aws/v1
+kind: EC2NodeClass
+metadata:
+  name: {{ .Values.nodeClass.name }}
+spec:
+  role: {{ required "nodeClass.role is required" .Values.nodeClass.role | quote }}
+  amiSelectorTerms:
+    # Pinned EKS optimized AL2023 release (resolves to the x86_64 or arm64 AMI).
+    - alias: {{ required "nodeClass.amiAlias is required" .Values.nodeClass.amiAlias | quote }}
+  subnetSelectorTerms:
+    # Only the private subnets carry this tag.
+    - tags:
+        karpenter.sh/discovery: {{ $clusterName | quote }}
+  securityGroupSelectorTerms:
+    # Only the EKS node security group carries this tag.
+    - tags:
+        karpenter.sh/discovery: {{ $clusterName | quote }}
+  associatePublicIPAddress: false
+  metadataOptions:
+    httpEndpoint: enabled
+    httpProtocolIPv6: disabled
+    # IMDSv2 only; hop limit 1 keeps pods away from the node's instance credentials.
+    httpPutResponseHopLimit: 1
+    httpTokens: required
+  blockDeviceMappings:
+    - deviceName: /dev/xvda
+      ebs:
+        volumeSize: 20Gi
+        volumeType: gp3
+        encrypted: true
+        deleteOnTermination: true
+  {{- with .Values.nodeClass.tags }}
+  tags:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}

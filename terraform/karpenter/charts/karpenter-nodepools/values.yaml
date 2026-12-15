@@ -1,0 +1,23 @@
+# All environment-specific values are supplied by Terraform (../../main.tf).
+# Templates use `required`, so rendering fails loudly if one is missing.
+
+# -- Checksum of the chart files, set by Terraform to force an upgrade on template changes. Not rendered.
+chartChecksum: ""
+
+# -- EKS cluster name. Also the karpenter.sh/discovery tag value on the private subnets and the node security group.
+clusterName: ""
+
+nodeClass:
+  # -- EC2NodeClass name referenced by both NodePools.
+  name: default
+  # -- IAM role name for Karpenter-launched nodes (Karpenter manages the instance profile).
+  role: ""
+  # -- EKS optimized AMI alias, for example al2023@v20261210.
+  amiAlias: ""
+  # -- Additional tags for instances, volumes and launch templates created by Karpenter.
+  tags: {}
+
+# -- Per-NodePool resource limits (guardrail, not a hard cost cap).
+limits:
+  cpu: "16"
+  memory: 64Gi

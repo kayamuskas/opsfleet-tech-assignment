@@ -1,0 +1,35 @@
+# ClusterIP only: the pages are reached with `kubectl port-forward`, so no
+# public load balancer is created.
+apiVersion: v1
+kind: Service
+metadata:
+  name: opsfleet-demo-amd64
+  labels:
+    app.kubernetes.io/name: opsfleet-demo
+    app.kubernetes.io/instance: opsfleet-demo-amd64
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: opsfleet-demo
+    app.kubernetes.io/instance: opsfleet-demo-amd64
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: opsfleet-demo-arm64
+  labels:
+    app.kubernetes.io/name: opsfleet-demo
+    app.kubernetes.io/instance: opsfleet-demo-arm64
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: opsfleet-demo
+    app.kubernetes.io/instance: opsfleet-demo-arm64
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

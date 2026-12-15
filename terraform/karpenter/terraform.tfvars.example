@@ -1,0 +1,15 @@
+# Recommended: generate terraform.tfvars (git-ignored) from the Stage 1 outputs
+#   terraform -chdir=../infrastructure output -raw karpenter_tfvars > terraform.tfvars
+#
+# The values below are what Stage 1 produces with its default inputs.
+
+aws_region                        = "us-east-1"
+cluster_name                      = "opsfleet-poc"
+karpenter_interruption_queue_name = "opsfleet-poc-karpenter-interruption"
+karpenter_node_iam_role_name      = "opsfleet-poc-karpenter-node"
+
+# Optional overrides (defaults shown).
+# karpenter_version     = "1.15.4"
+# node_ami_alias        = "al2023@v20261210"
+# nodepool_cpu_limit    = 16
+# nodepool_memory_limit = "64Gi"

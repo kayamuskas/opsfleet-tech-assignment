@@ -1,0 +1,19 @@
+# Copy to terraform.tfvars (git-ignored) and adjust:
+#   cp terraform.tfvars.example terraform.tfvars
+
+aws_region   = "us-east-1"
+cluster_name = "opsfleet-poc"
+
+# REQUIRED. Public IPv4 CIDR(s) allowed to reach the EKS public API endpoint.
+# Get your current public IP with: curl -s https://checkip.amazonaws.com
+# The placeholder below is intentionally invalid and fails validation until replaced.
+cluster_endpoint_public_access_cidrs = ["<YOUR_PUBLIC_IP>/32"]
+
+# Optional overrides (defaults shown).
+# kubernetes_version              = "1.37"
+# vpc_cidr                        = "10.42.0.0/16"
+# system_node_instance_type       = "t3.medium"
+# system_node_ami_release_version = "1.37.3-20261210"
+# project                         = "opsfleet-karpenter-poc"
+# environment                     = "poc"
+# owner                           = "platform-team"

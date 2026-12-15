@@ -1,0 +1,55 @@
+# Graviton (arm64) workloads. Spot only, by design: there is no On-Demand fallback.
+# Karpenter chooses the instance type from everything that matches these
+# requirements, the pending pods' requests and current Spot availability.
+apiVersion: karpenter.sh/v1
+kind: NodePool
+metadata:
+  name: arm64
+spec:
+  template:
+    spec:
+      nodeClassRef:
+        group: karpenter.k8s.aws
+        kind: EC2NodeClass
+        name: {{ .Values.nodeClass.name }}
+      requirements:
+        - key: kubernetes.io/arch
+          operator: In
+          values: ["arm64"]
+        - key: kubernetes.io/os
+          operator: In
+          values: ["linux"]
+        - key: karpenter.sh/capacity-type
+          operator: In
+          values: ["spot"]
+        # General purpose, compute and memory optimised families only
+        # (no GPU, accelerated, storage or burstable families).
+        - key: karpenter.k8s.aws/instance-category
+          operator: In
+          values: ["c", "m", "r"]
+        # Graviton2 (6th generation) or newer ("Gt" is strictly greater than).
+        - key: karpenter.k8s.aws/instance-generation
+          operator: Gt
+          values: ["5"]
+        # Small shapes keep the POC cheap and still leave dozens of Spot pools
+        # per AZ to choose from. Relax this first if Spot capacity is short.
+        - key: karpenter.k8s.aws/instance-cpu
+          operator: In
+          values: ["2", "4"]
+      # Replace nodes after 30 days so they pick up new AMIs and patches.
+      expireAfter: 720h
+      # Upper bound for draining a node being disrupted; pods still running after
+      # 5 minutes are terminated.
+      terminationGracePeriod: 5m
+  disruption:
+    # Remove empty nodes and repack under-utilised ones.
+    consolidationPolicy: WhenEmptyOrUnderutilized
+    consolidateAfter: 2m
+    # Voluntary disruptions only (consolidation, drift, expiry); does not apply to
+    # Spot interruptions. Percentages round up, so a 1-node pool can still consolidate.
+    budgets:
+      - nodes: "10%"
+  # Guardrail against runaway provisioning; not a hard cost cap.
+  limits:
+    cpu: {{ required "limits.cpu is required" .Values.limits.cpu | quote }}
+    memory: {{ required "limits.memory is required" .Values.limits.memory | quote }}

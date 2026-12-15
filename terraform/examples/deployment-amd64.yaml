@@ -1,0 +1,134 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: opsfleet-demo-amd64
+  labels:
+    app.kubernetes.io/name: opsfleet-demo
+    app.kubernetes.io/instance: opsfleet-demo-amd64
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: opsfleet-demo
+      app.kubernetes.io/instance: opsfleet-demo-amd64
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: opsfleet-demo
+        app.kubernetes.io/instance: opsfleet-demo-amd64
+    spec:
+      # This is all a developer needs to choose the CPU architecture and Spot
+      # capacity. Karpenter sees the pending pod and launches a matching node
+      # from the "amd64" NodePool.
+      nodeSelector:
+        kubernetes.io/arch: amd64
+        karpenter.sh/capacity-type: spot
+        karpenter.sh/nodepool: amd64
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101 # "nginx" user of the official image
+        runAsGroup: 101
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        # Records facts about the node this pod actually landed on. The page
+        # shows them in the "Observed at container start" section.
+        - name: record-runtime
+          image: public.ecr.aws/docker/library/nginx:1.30.9-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
+          command: ["/bin/sh", "-c"]
+          args:
+            - >-
+              printf '{"nodeName":"%s","podName":"%s","kernelArch":"%s","recordedAt":"%s"}\n'
+              "$NODE_NAME" "$POD_NAME" "$(uname -m)" "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+              > /runtime/runtime.json
+          env:
+            - name: NODE_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 32Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: runtime
+              mountPath: /runtime
+      containers:
+        - name: nginx
+          # Official multi-arch nginx image (Docker Official Image mirrored on
+          # ECR Public, same digest as Docker Hub), pinned by digest.
+          image: public.ecr.aws/docker/library/nginx:1.30.9-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
+          # Start nginx directly; the image entrypoint scripts try to edit files
+          # under /etc/nginx, which is read-only here.
+          command: ["nginx", "-g", "daemon off;"]
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          lifecycle:
+            # Give Service endpoints time to drop the pod before nginx stops.
+            preStop:
+              sleep:
+                seconds: 5
+          resources:
+            requests:
+              cpu: 100m
+              memory: 64Mi
+            limits:
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: site
+              mountPath: /usr/share/nginx/html
+              readOnly: true
+            - name: nginx-conf
+              mountPath: /etc/nginx/nginx.conf
+              subPath: nginx.conf
+              readOnly: true
+            - name: runtime
+              mountPath: /runtime
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: site
+          configMap:
+            name: opsfleet-demo-site-amd64
+        - name: nginx-conf
+          configMap:
+            name: opsfleet-demo-nginx
+        - name: runtime
+          emptyDir:
+            sizeLimit: 1Mi
+        - name: tmp
+          emptyDir:
+            sizeLimit: 16Mi

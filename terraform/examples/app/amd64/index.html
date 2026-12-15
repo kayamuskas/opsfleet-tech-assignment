@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en" data-arch="amd64">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Opsfleet Karpenter Demo · x86 (amd64)</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="runtime.js" defer></script>
+</head>
+<body>
+  <main class="page">
+    <header class="topbar">
+      <p class="product">Opsfleet Karpenter Demo</p>
+      <p class="status"><span class="status-dot" aria-hidden="true"></span>Running</p>
+    </header>
+
+    <section class="hero">
+      <div class="package" aria-hidden="true">
+        <div class="chip">
+          <div class="die">
+            <span class="die-arch">amd64</span>
+            <span class="die-capacity">Spot</span>
+          </div>
+        </div>
+      </div>
+      <div>
+        <h1 class="headline">Running on x86</h1>
+        <p class="lede">This page is served by an nginx pod that Karpenter placed on a Spot instance from the amd64 NodePool.</p>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="configured-title">
+      <h2 class="section-title" id="configured-title">Configured in the Deployment</h2>
+      <p class="section-note">Set by the pod's nodeSelector in deployment-amd64.yaml.</p>
+      <dl class="facts-primary">
+        <div class="fact-card">
+          <dt>CPU Architecture</dt>
+          <dd>amd64</dd>
+        </div>
+        <div class="fact-card is-spot">
+          <dt>Capacity Type</dt>
+          <dd>Spot</dd>
+        </div>
+      </dl>
+      <dl class="facts-secondary">
+        <div><dt>Platform</dt><dd>Amazon EKS</dd></div>
+        <div><dt>Provisioner</dt><dd>Karpenter</dd></div>
+      </dl>
+    </section>
+
+    <section class="section" aria-labelledby="observed-title">
+      <h2 class="section-title" id="observed-title">Observed at container start</h2>
+      <p class="section-note">Recorded once by the pod's init container on the node it actually runs on.</p>
+      <dl class="runtime">
+        <div><dt>Node</dt><dd id="node-name">Waiting for /runtime.json</dd></div>
+        <div><dt>Pod</dt><dd id="pod-name">Waiting for /runtime.json</dd></div>
+        <div><dt>Kernel architecture</dt><dd id="kernel-arch">Waiting for /runtime.json</dd></div>
+        <div><dt>Recorded at (UTC)</dt><dd id="recorded-at">Waiting for /runtime.json</dd></div>
+      </dl>
+      <p class="arch-check" id="arch-check" role="status"></p>
+    </section>
+
+    <footer class="footer">
+      Node labels and the EC2 Spot lifecycle are verified with <code>kubectl</code> and the AWS CLI, as described in <code>terraform/README.md</code>.
+    </footer>
+  </main>
+</body>
+</html>

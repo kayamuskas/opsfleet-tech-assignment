@@ -1,0 +1,10 @@
+apiVersion: v2
+name: karpenter-nodepools
+description: EC2NodeClass and Spot-only amd64/arm64 NodePools for the Opsfleet Karpenter POC. Installed by Terraform after the Karpenter CRDs and controller.
+type: application
+# Chart version of this local chart. Terraform also passes a checksum of the
+# chart files as a value, so template edits are applied even without a bump.
+version: 0.1.0
+# Karpenter release whose v1 APIs (karpenter.sh/v1, karpenter.k8s.aws/v1) these templates target.
+appVersion: "1.15.4"
+kubeVersion: ">=1.31.0-0"
