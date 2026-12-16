@@ -85,10 +85,8 @@ Use AWS Organizations with consolidated billing and four accounts. Production is
 
 ```mermaid
 flowchart TB
-    people["Engineers · Identity Center and MFA"]
     github["GitHub Actions · short-lived OIDC roles"]
     subgraph org["AWS Organization"]
-        mgmt["Management · billing, Identity Center and SCPs"]
         subgraph nonprod["Non-production account"]
             npecr["ECR · every build"]
             npeks["EKS Auto Mode · dev and staging on Spot"]
@@ -96,24 +94,23 @@ flowchart TB
             npeks --> npdb
         end
         subgraph prod["Production account"]
-            pecr["ECR · approved digests"]
             peks["EKS Auto Mode · On-Demand"]
+            pecr["ECR · approved digests"]
             pdb[("RDS PostgreSQL · Multi-AZ")]
             peks --> pdb
         end
+        mgmt["Management · billing, Identity Center and SCPs"]
         sec["Security · log archive, findings and locked backup vault"]
     end
-    people -->|Scoped access| npeks
-    people -->|Limited views, audited emergency access| peks
     github -->|Push image| npecr
     github -->|Deploy via private runner| npeks
     github -->|Approved release via private runner| peks
-    npecr -. "Copy approved digest" .-> pecr
+    github -->|Promote approved digest| pecr
     pdb -. "Daily backup copy" .-> sec
-    mgmt ~~~ sec
+    npdb ~~~ mgmt
 ```
 
-Solid arrows show access and delivery. Dashed arrows show artifact promotion and backup copies. Every account sends audit logs and findings to Security.
+Solid arrows show delivery paths. The dashed arrow shows the backup copy. Every account sends audit logs and findings to Security.
 
 Combining audit and archive duties reduces administration for a small team. Split them when independent oversight is required. Development and staging are namespaces in one cluster. A namespace is a weaker boundary than an account, which is acceptable only while non-production holds synthetic data. Separate development and staging when access requirements diverge or staging requires guaranteed capacity. Separate accounts have no inherent cluster fee. Duplicating the infrastructure inside them creates the expense.
 
